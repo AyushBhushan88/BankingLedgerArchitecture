@@ -1,0 +1,11 @@
+openapi: 3.0.0
+info:
+  title: FinVault API
+  version: 1.0.0
+paths:
+  /transfers:
+    post:
+      summary: Initiate Transfer
+      responses:
+        '202':
+          description: Accepted

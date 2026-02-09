@@ -1,0 +1,31 @@
+{
+  "name": "finvault-root",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:infra": "docker-compose -f infra/docker-compose.yml up -d",
+    "dev:web": "turbo run dev --filter=web-client",
+    "dev:services": "mvn spring-boot:run -pl services/account-service,services/ledger-service -am",
+    "build:web": "turbo run build --filter=web-client",
+    "build:services": "mvn clean package -DskipTests",
+    "gen:types": "echo 'Generating types from OpenAPI...'"
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "turbo": "^1.10.0"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-query": "^5.90.20",
+    "axios": "^1.13.4",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.563.0",
+    "react-router-dom": "^7.13.0",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.1.18",
+    "zustand": "^5.0.11"
+  }
+}

@@ -1,0 +1,231 @@
+====================================================
+PRODUCTION-GRADE BANKING LEDGER SYSTEM
+====================================================
+
+Tech Stack
+----------
+- Backend     : Node.js, Express
+- Language    : TypeScript
+- Database    : PostgreSQL
+- ORM         : Prisma
+- Security    : JWT + HttpOnly Cookies
+
+====================================================
+1. ARCHITECTURE OVERVIEW
+====================================================
+
+Security
+--------
+- JWT Access Token (15 minutes validity)
+- HttpOnly Refresh Token Cookie (7 days)
+- Secure token rotation on refresh
+
+Database
+--------
+- ACID-compliant PostgreSQL transactions
+- Ensures financial integrity and consistency
+
+Validation
+----------
+- Zod schemas for all request inputs
+- Email format validation
+- Positive number checks for monetary values
+
+Error Handling
+--------------
+- Global error-handling middleware
+- Standardized HTTP responses:
+  - 400 : Bad Request
+  - 401 : Unauthorized
+  - 404 : Not Found
+  - 500 : Internal Server Error
+
+====================================================
+2. DATABASE MODELS
+====================================================
+
+User
+----
+- id
+- email
+- password_hash
+- name
+- One-to-One relationship with Account
+
+Account
+-------
+- id
+- balance
+- currency
+- userId (unique)
+
+Transaction
+-----------
+- id
+- amount
+- type (TRANSFER)
+- status (COMPLETED / FAILED)
+- senderId
+- receiverId
+- createdAt
+- Immutable (never updated or deleted)
+
+====================================================
+3. AUTHENTICATION & USER MANAGEMENT (CRUD)
+====================================================
+
+Endpoints
+---------
+
+[ Register User ]
+Method   : POST
+Endpoint : /api/v1/auth/register
+Access   : Public
+Details  :
+- Creates a new user
+- Creates an initial account with $1000 balance
+- Returns Access Token + Refresh Cookie
+
+[ Login User ]
+Method   : POST
+Endpoint : /api/v1/auth/login
+Access   : Public
+Details  :
+- Validates credentials
+- Returns Access Token + Refresh Cookie
+
+[ Get Profile ]
+Method   : GET
+Endpoint : /api/v1/auth/me
+Access   : Private
+Details  :
+- Returns current user details
+- Password is excluded
+
+[ Refresh Token ]
+Method   : POST
+Endpoint : /api/v1/auth/refresh
+Access   : Public
+Details  :
+- Uses HttpOnly cookie
+- Issues a new Access Token
+
+[ Logout ]
+Method   : POST
+Endpoint : /api/v1/auth/logout
+Access   : Public
+Details  :
+- Clears the HttpOnly Refresh Cookie
+
+Example Auth Response
+---------------------
+{
+  "success": true,
+  "accessToken": "eyJhbGciOiJIUzI1Ni..."
+}
+
+====================================================
+4. TRANSACTIONS & MONEY TRANSFER
+====================================================
+
+Core Banking Engine
+-------------------
+- Uses Prisma Interactive Transactions
+- Fully ACID-compliant
+- Prevents money loss or double spending
+
+----------------------------------------------------
+A. SEND MONEY
+----------------------------------------------------
+
+Endpoint
+--------
+Method   : POST
+Endpoint : /api/v1/transactions/send
+Access   : Private
+
+Request Body
+------------
+{
+  "recipientEmail": "friend@example.com",
+  "amount": 50.00,
+  "memo": "Dinner bill"
+}
+
+Business Logic (ACID Flow)
+-------------------------
+1. Validate sufficient balance
+2. Lock sender and receiver account rows
+3. Debit amount from sender
+4. Credit amount to receiver
+5. Insert immutable transaction record
+6. Commit transaction
+
+Success Response
+----------------
+{
+  "success": true,
+  "message": "Transfer successful",
+  "data": {
+    "id": "txn_123",
+    "amount": 50.00,
+    "status": "COMPLETED",
+    "createdAt": "2026-02-08T..."
+  }
+}
+
+----------------------------------------------------
+B. TRANSACTION HISTORY
+----------------------------------------------------
+
+Endpoint
+--------
+Method   : GET
+Endpoint : /api/v1/transactions/history
+Access   : Private
+
+Description
+-----------
+- Fetches last 20 transactions
+- Sorted by most recent first
+
+Response
+--------
+{
+  "success": true,
+  "data": [
+    {
+      "id": "txn_123",
+      "type": "TRANSFER",
+      "amount": "50.00",
+      "memo": "Dinner bill",
+      "fromAccount": { "user": { "name": "You" } },
+      "toAccount": { "user": { "name": "Friend" } }
+    }
+  ]
+}
+
+====================================================
+5. SYSTEM HEALTH CHECK
+====================================================
+
+Endpoint
+--------
+Method   : GET
+Endpoint : /health
+Access   : Public
+
+Response
+--------
+{
+  "status": "UP"
+}
+
+Used by:
+- Load balancers
+- Monitoring systems
+- Deployment health checks
+
+====================================================
+END OF DOCUMENT
+====================================================
